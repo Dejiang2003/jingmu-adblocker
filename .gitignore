@@ -1,0 +1,8 @@
+# 浏览器为未打包扩展生成的 DNR 索引缓存
+_metadata/
+
+# 端到端测试截图与临时产物
+tests/.artifacts/
+
+node_modules/
+*.log

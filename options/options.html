@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>净幕 · 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#top" aria-label="净幕 设置">
+        <img src="../icons/icon128.png" width="42" height="42" alt="">
+        <span>
+          <span class="brand-name">净幕</span>
+          <span class="brand-sub">本地广告拦截</span>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="设置导航">
+        <a class="nav-link is-active" href="#protection" data-nav="protection">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.5-2.8 7.7-7 9.5-4.2-1.8-7-5-7-9.5V6l7-3Z"></path><path d="M9 12l2.2 2.2L15.3 10"></path></svg>
+          <span>防护设置</span>
+        </a>
+        <a class="nav-link" href="#allowlist" data-nav="allowlist">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9Z"></path></svg>
+          <span>站点白名单</span>
+        </a>
+        <a class="nav-link" href="#custom-rules" data-nav="custom-rules">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12"></path></svg>
+          <span>自定义规则</span>
+        </a>
+        <a class="nav-link" href="#cosmetic-rules" data-nav="cosmetic-rules">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M4 20L20 4"></path><rect x="4" y="4" width="16" height="16" rx="3"></rect></svg>
+          <span>隐藏规则</span>
+        </a>
+        <a class="nav-link" href="#data" data-nav="data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"></path></svg>
+          <span>数据与隐私</span>
+        </a>
+      </nav>
+
+      <div class="side-card">
+        <div class="side-card-icon">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.5-2.8 7.7-7 9.5-4.2-1.8-7-5-7-9.5V6l7-3Z"></path><path d="M9 12l2.2 2.2L15.3 10"></path></svg>
+        </div>
+        <p class="side-card-title">只在你的浏览器里运行</p>
+        <p class="side-card-text">规则、白名单与统计数据全部保存在本机，不连接任何服务器。</p>
+      </div>
+      <p class="side-version" id="side-version">净幕</p>
+    </aside>
+
+    <main class="content" id="top">
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">LOCAL AD BLOCKER</p>
+          <h1>拦截设置</h1>
+          <p class="lead">调整防护范围、管理白名单与自定义规则。所有更改会立即生效，并且只保存在这台设备上。</p>
+        </div>
+        <div class="head-pill" id="head-pill" data-tone="ok">
+          <span class="pulse" aria-hidden="true"></span>
+          <span id="head-pill-text">防护已开启</span>
+        </div>
+      </header>
+
+      <!-- 防护设置 -->
+      <section class="panel" id="protection" aria-labelledby="protection-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="protection-title">防护设置</h2>
+            <p>决定哪些类型的广告与追踪请求会被拦截。关闭某一个分类后，对应规则会立即从浏览器中卸载。</p>
+          </div>
+        </div>
+
+        <div class="master-row">
+          <div class="row-icon row-icon--accent" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.5-2.8 7.7-7 9.5-4.2-1.8-7-5-7-9.5V6l7-3Z"></path><path d="M9 12l2.2 2.2L15.3 10"></path></svg>
+          </div>
+          <div class="row-main">
+            <div class="row-title">拦截总开关 <span class="tag" id="master-tag">已开启</span></div>
+            <p class="row-desc">关闭后立即停用全部网络规则与页面隐藏；你的分类偏好、白名单和自定义规则都会被保留。</p>
+          </div>
+          <label class="switch switch--lg" title="拦截总开关">
+            <input type="checkbox" id="master-toggle" role="switch" aria-label="拦截总开关">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+
+        <div class="rule-list">
+          <div class="rule-row" data-ruleset-row="ads">
+            <div class="row-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1Z"></path><path d="M16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"></path></svg>
+            </div>
+            <div class="row-main">
+              <div class="row-title">通用广告网络 <span class="count-badge" data-count-for="ads">… 条规则</span></div>
+              <p class="row-desc">拦截 DoubleClick、Criteo、Taboola 等主流广告投放与广告联盟域名。</p>
+            </div>
+            <label class="switch" title="通用广告网络">
+              <input type="checkbox" data-ruleset-toggle="ads" role="switch" aria-label="通用广告网络">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="rule-row" data-ruleset-row="trackers">
+            <div class="row-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12s3.2-6 9-6 9 6 9 6-3.2 6-9 6-9-6-9-6Z"></path><circle cx="12" cy="12" r="2.6"></circle></svg>
+            </div>
+            <div class="row-main">
+              <div class="row-title">隐私追踪 <span class="count-badge" data-count-for="trackers">… 条规则</span></div>
+              <p class="row-desc">拦截网站分析、转化像素与行为追踪脚本，减少跨站画像。</p>
+            </div>
+            <label class="switch" title="隐私追踪">
+              <input type="checkbox" data-ruleset-toggle="trackers" role="switch" aria-label="隐私追踪">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="rule-row" data-ruleset-row="china">
+            <div class="row-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9Z"></path></svg>
+            </div>
+            <div class="row-main">
+              <div class="row-title">中文站点广告 <span class="count-badge" data-count-for="china">… 条规则</span></div>
+              <p class="row-desc">针对百度联盟、腾讯广点通、阿里妈妈等中文广告与统计服务的规则。</p>
+            </div>
+            <label class="switch" title="中文站点广告">
+              <input type="checkbox" data-ruleset-toggle="china" role="switch" aria-label="中文站点广告">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 站点白名单 -->
+      <section class="panel" id="allowlist" aria-labelledby="allowlist-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="allowlist-title">站点白名单</h2>
+            <p>白名单中的网站不会被拦截任何广告或追踪请求。填写主域名即可同时放行它的子域名。</p>
+          </div>
+          <span class="count-badge" id="allowlist-count">0 个站点</span>
+        </div>
+
+        <form class="add-form" id="allowlist-form" novalidate>
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9Z"></path></svg>
+            <input id="allowlist-input" type="text" placeholder="例如 example.com 或 www.example.com/page" autocomplete="off" spellcheck="false" aria-label="要放行的网站">
+          </div>
+          <button class="btn btn--primary" type="submit" id="allowlist-add-btn">添加站点</button>
+        </form>
+        <p class="form-hint" id="allowlist-hint">可以直接粘贴完整网址，会自动提取域名，并忽略开头的 www。</p>
+
+        <ul class="site-list" id="allowlist-list"></ul>
+        <div class="empty" id="allowlist-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8M9 9.5h.01M15 9.5h.01"></path></svg>
+          <p>白名单为空。遇到拦截导致页面异常的网站，可以把它加到这里。</p>
+        </div>
+      </section>
+
+      <!-- 自定义网络规则 -->
+      <section class="panel" id="custom-rules" aria-labelledby="rules-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="rules-title">自定义网络规则</h2>
+            <p>使用精简的 Adblock 风格语法补充拦截规则。保存后由浏览器网络层直接生效，无需刷新设置页。</p>
+          </div>
+        </div>
+
+        <div class="editor-grid">
+          <div class="editor-main">
+            <label class="sr-only" for="rules-input">自定义规则文本</label>
+            <textarea id="rules-input" class="code-editor" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="! 以 ! 或 # 开头的内容是注释&#10;||ads.example.com^&#10;example.org&#10;/ads/banner.js&#10;@@||example.com/ok.js"></textarea>
+
+            <div class="editor-bar">
+              <div class="diag" id="rules-diag" data-tone="neutral">
+                <span class="diag-dot" aria-hidden="true"></span>
+                <span id="rules-diag-text" aria-live="polite">尚未填写自定义规则</span>
+              </div>
+              <div class="editor-actions">
+                <button class="btn btn--ghost" id="rules-reset-btn" type="button" disabled>还原</button>
+                <button class="btn btn--primary" id="rules-save-btn" type="button" disabled>保存并应用</button>
+              </div>
+            </div>
+            <ul class="error-list" id="rules-errors" hidden></ul>
+          </div>
+
+          <aside class="syntax-card" aria-label="规则语法说明">
+            <h3>语法速查</h3>
+            <dl>
+              <div>
+                <dt><code>example.com</code> 或 <code>||example.com^</code></dt>
+                <dd>拦截发往该域名及其子域名的广告、脚本、图片等子资源请求。</dd>
+              </div>
+              <div>
+                <dt><code>/ads/banner.js</code></dt>
+                <dd>按 URL 片段匹配；支持 <code>*</code> 通配符与 <code>||</code> 域名锚点，例如 <code>||example.com/ad/*</code>。</dd>
+              </div>
+              <div>
+                <dt><code>@@example.com</code> 或 <code>@@||example.com/ok.js</code></dt>
+                <dd>放行规则，优先级高于拦截规则，只放行匹配的请求。</dd>
+              </div>
+            </dl>
+            <p class="syntax-note">支持 <code>!</code> 或 <code>#</code> 开头的整行注释。暂不支持 <code>$</code> 修饰符、正则与 <code>##</code> 元素隐藏语法；整站放行请使用站点白名单。拦截与放行规则各最多 1500 条，主文档导航不会被拦截。</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 元素拾取规则 -->
+      <section class="panel" id="cosmetic-rules" aria-labelledby="cosmetic-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="cosmetic-title">元素拾取规则</h2>
+            <p>通过工具栏弹窗隐藏的元素会保存在这里，按网站域名生效；也可以删除不再需要的规则。</p>
+          </div>
+          <span class="count-badge" id="cosmetic-count">0 条规则</span>
+        </div>
+
+        <div class="pick-guide" aria-label="拾取步骤">
+          <span class="step"><b>1</b>打开目标网页</span>
+          <i aria-hidden="true">→</i>
+          <span class="step"><b>2</b>点击工具栏里的净幕图标</span>
+          <i aria-hidden="true">→</i>
+          <span class="step"><b>3</b>点击「拾取页面广告」，选中元素后单击（↑ 可选父级，Esc 取消）</span>
+        </div>
+
+        <ul class="cosmetic-list" id="cosmetic-list"></ul>
+        <div class="empty" id="cosmetic-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M4 20L20 4"></path><rect x="4" y="4" width="16" height="16" rx="3"></rect></svg>
+          <p>还没有拾取规则。在任意网页上选中广告元素，就能让它从此消失。</p>
+        </div>
+      </section>
+
+      <!-- 统计与隐私 -->
+      <section class="panel" id="data" aria-labelledby="data-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="data-title">统计数据</h2>
+            <p>统计仅保存在本机，用来回顾拦截成果；清空后无法恢复。</p>
+          </div>
+          <button class="btn btn--ghost btn--danger" id="reset-stats-btn" type="button">清空统计</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-label">今日 · 网络请求</span>
+            <strong id="stat-today-network">0</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">今日 · 隐藏广告位</span>
+            <strong id="stat-today-cosmetic">0</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">今日合计</span>
+            <strong id="stat-today-total">0</strong>
+          </div>
+          <div class="stat stat--accent">
+            <span class="stat-label">累计拦截</span>
+            <strong id="stat-all-total">0</strong>
+          </div>
+        </div>
+
+        <div class="privacy-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+          <p><b>本地运行说明</b>　本扩展不包含任何远程请求、账号系统或遥测代码。网络拦截由浏览器内置的 <code>declarativeNetRequest</code> 引擎执行；广告位隐藏由本地内容脚本完成；设置、白名单、自定义规则与统计全部存储在当前浏览器的本地存储中。网络拦截计数只在以「加载已解压的扩展程序」方式运行时可用，打包发布后拦截照常生效，但网络计数可能为 0。</p>
+        </div>
+      </section>
+
+      <footer class="page-foot">
+        <span>净幕 · 本地广告拦截器</span>
+        <span>·</span>
+        <span id="foot-version">v1.0.0</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

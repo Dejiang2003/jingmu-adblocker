@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>净幕</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="../icons/icon48.png" width="34" height="34" alt="">
+        <div class="brand-text">
+          <h1>净幕</h1>
+          <p>本地广告拦截</p>
+        </div>
+      </div>
+      <label class="switch switch--master" title="拦截总开关">
+        <input type="checkbox" id="master-toggle" role="switch" aria-label="启用广告拦截">
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+      </label>
+    </header>
+
+    <div class="paused-banner" id="paused-banner" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+      <span>总开关已关闭，所有拦截已暂停</span>
+    </div>
+
+    <section class="hero" aria-labelledby="hero-label">
+      <div class="hero-top">
+        <span id="hero-label">今日已拦截</span>
+        <span class="hero-page" id="page-badge">本页 0</span>
+      </div>
+      <div class="hero-number" id="today-total">0</div>
+      <div class="hero-meta">
+        <span>网络请求 <b id="today-network">0</b></span>
+        <i></i>
+        <span>隐藏广告位 <b id="today-cosmetic">0</b></span>
+      </div>
+    </section>
+
+    <section class="card site-card" aria-label="当前网站">
+      <div class="site-head">
+        <div class="site-avatar" id="site-avatar" aria-hidden="true">·</div>
+        <div class="site-info">
+          <div class="site-host" id="site-host">正在读取当前页面…</div>
+          <div class="site-status" id="site-status" data-tone="muted">
+            <span class="dot"></span>
+            <span id="site-status-text">检查中</span>
+          </div>
+        </div>
+        <label class="switch" id="site-switch-label" title="在此网站拦截">
+          <input type="checkbox" id="site-toggle" role="switch" aria-label="在此网站拦截" disabled>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </label>
+      </div>
+      <p class="site-help" id="site-help">正在检查当前页面是否支持拦截。</p>
+    </section>
+
+    <section class="actions" aria-label="快捷操作">
+      <button class="btn btn--primary" id="pick-btn" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="7"></circle>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+          <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+        </svg>
+        <span>拾取页面广告</span>
+      </button>
+      <button class="btn" id="options-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path>
+          <circle cx="15" cy="7" r="2.2"></circle>
+          <circle cx="9" cy="17" r="2.2"></circle>
+        </svg>
+        <span>规则与设置</span>
+      </button>
+    </section>
+
+    <section class="card sources-card" id="sources-card" aria-labelledby="sources-title" hidden>
+      <h2 class="card-title" id="sources-title">本页拦截来源</h2>
+      <ul class="sources" id="sources"></ul>
+    </section>
+    <p class="empty-sources" id="sources-empty">正在读取本页拦截记录…</p>
+
+    <footer class="footer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="5" y="11" width="14" height="9" rx="2"></rect>
+        <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+      </svg>
+      <span>数据仅保存在本机</span>
+      <span class="dot-sep"></span>
+      <span id="version">v1.0.0</span>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

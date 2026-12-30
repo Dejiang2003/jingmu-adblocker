@@ -1,0 +1,13 @@
+{
+  "name": "jingmu-local-adblocker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "净幕 · 本地运行的浏览器广告拦截插件（Manifest V3）",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "build:rules": "node scripts/build-rules.mjs",
+    "build:icons": "node scripts/generate-icons.mjs"
+  }
+}
