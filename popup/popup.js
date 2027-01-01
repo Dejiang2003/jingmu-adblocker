@@ -19,6 +19,8 @@ const els = {
   siteToggle: $('site-toggle'),
   siteSwitchLabel: $('site-switch-label'),
   siteHelp: $('site-help'),
+  blockMediaToggle: $('block-media-toggle'),
+  mediaDesc: $('media-desc'),
   pickBtn: $('pick-btn'),
   optionsBtn: $('options-btn'),
   sourcesCard: $('sources-card'),
@@ -97,6 +99,7 @@ function animateCount(el, to, animate) {
 function syncInteractivity() {
   const locked = state.busy || !state.loaded;
   els.masterToggle.disabled = locked;
+  els.blockMediaToggle.disabled = locked;
   els.siteToggle.disabled = locked || !state.page.supported;
   els.pickBtn.disabled = locked || !state.page.supported;
   els.optionsBtn.disabled = state.busy;
@@ -212,6 +215,12 @@ function render(animate = false) {
   els.app.classList.toggle('is-paused', state.loaded && !enabled);
   els.pausedBanner.hidden = !state.loaded || enabled;
   els.masterToggle.checked = enabled;
+  els.blockMediaToggle.checked = state.settings.blockMedia === true;
+  els.mediaDesc.textContent = !enabled
+    ? '总开关关闭时不会生效，开启总开关后屏蔽所有图片与视频。'
+    : state.settings.blockMedia === true
+      ? '已屏蔽全部图片与视频，白名单站点除外。'
+      : '开启后拦截所有图片与视频请求，并隐藏页面中的图片和视频。';
 
   const todayNetwork = state.stats.network || 0;
   const todayCosmetic = state.stats.cosmetic || 0;
@@ -281,6 +290,23 @@ async function handleMasterChange() {
   }
 }
 
+async function handleBlockMediaChange() {
+  if (state.busy || !state.loaded) return;
+  const desired = els.blockMediaToggle.checked;
+  setBusy(true);
+  try {
+    const result = await chrome.runtime.sendMessage({ type: 'SET_BLOCK_MEDIA', enabled: desired });
+    if (!result || !result.ok) throw new Error((result && result.error) || '操作失败');
+    state.settings = normalizeSettings(result.settings);
+    showToast(desired ? '已开启图片与视频屏蔽，刷新页面后效果更完整' : '已关闭图片与视频屏蔽', 'ok');
+  } catch (err) {
+    showToast((err && err.message) || '操作失败，请重试', 'error');
+  } finally {
+    state.busy = false;
+    render(false);
+  }
+}
+
 async function handleSiteChange() {
   if (state.busy || !state.loaded || !state.page.supported || !state.page.host) return;
   const blockHere = els.siteToggle.checked;
@@ -334,6 +360,7 @@ function handleOptions() {
 
 function bindEvents() {
   els.masterToggle.addEventListener('change', () => void handleMasterChange());
+  els.blockMediaToggle.addEventListener('change', () => void handleBlockMediaChange());
   els.siteToggle.addEventListener('change', () => void handleSiteChange());
   els.pickBtn.addEventListener('click', () => void handlePick());
   els.optionsBtn.addEventListener('click', handleOptions);

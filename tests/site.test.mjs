@@ -130,12 +130,21 @@ test('normalizeSettings 填充默认值并保留关闭项', () => {
   assert.deepEqual(normalizeSettings(undefined), {
     enabled: true,
     rulesets: { ads: true, trackers: true, china: true },
+    blockMedia: false,
   });
   assert.deepEqual(normalizeSettings({ enabled: false, rulesets: { ads: false, trackers: 0, china: null } }), {
     enabled: false,
     rulesets: { ads: false, trackers: true, china: true },
+    blockMedia: false,
   });
   assert.deepEqual(normalizeSettings('garbage').rulesets, { ads: true, trackers: true, china: true });
+});
+
+test('normalizeSettings 仅在 blockMedia 严格为 true 时开启图片视频屏蔽', () => {
+  assert.equal(normalizeSettings({ blockMedia: true }).blockMedia, true);
+  assert.equal(normalizeSettings({ blockMedia: false }).blockMedia, false);
+  assert.equal(normalizeSettings({ blockMedia: 1 }).blockMedia, false);
+  assert.equal(normalizeSettings({ blockMedia: 'true' }).blockMedia, false);
 });
 
 test('normalizeStats 清洗非法数值并保留累计值', () => {

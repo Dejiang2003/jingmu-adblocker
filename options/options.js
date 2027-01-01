@@ -12,6 +12,8 @@ const els = {
   headPillText: $('head-pill-text'),
   masterToggle: $('master-toggle'),
   masterTag: $('master-tag'),
+  blockMediaToggle: $('block-media-toggle'),
+  blockMediaTag: $('block-media-tag'),
   rulesetInputs: Array.from(document.querySelectorAll('[data-ruleset-toggle]')),
   countBadges: Array.from(document.querySelectorAll('[data-count-for]')),
   allowlistForm: $('allowlist-form'),
@@ -114,6 +116,7 @@ function normalizeCosmetic(raw) {
 function syncSettingsDisabled() {
   const locked = state.settingsBusy || !state.loaded;
   els.masterToggle.disabled = locked;
+  els.blockMediaToggle.disabled = locked;
   for (const input of els.rulesetInputs) input.disabled = locked;
 }
 
@@ -124,6 +127,11 @@ function renderSettings() {
   els.masterTag.dataset.tone = enabled ? 'ok' : 'off';
   els.headPill.dataset.tone = enabled ? 'ok' : 'warn';
   els.headPillText.textContent = enabled ? '防护已开启' : '防护已暂停';
+
+  const blockMedia = state.settings.blockMedia === true;
+  els.blockMediaToggle.checked = blockMedia;
+  els.blockMediaTag.textContent = blockMedia ? '已开启' : '已关闭';
+  els.blockMediaTag.dataset.tone = blockMedia ? 'ok' : 'off';
 
   for (const input of els.rulesetInputs) {
     const id = input.dataset.rulesetToggle;
@@ -157,6 +165,27 @@ async function handleMasterChange() {
     if (!result.ok) throw new Error(result.error || '操作失败');
     state.settings = normalizeSettings(result.settings);
     showToast(desired ? '广告拦截已开启' : '广告拦截已暂停');
+  } catch (err) {
+    showToast((err && err.message) || '操作失败，请重试', 'error');
+  } finally {
+    state.settingsBusy = false;
+    renderSettings();
+  }
+}
+
+async function handleBlockMediaChange() {
+  if (state.settingsBusy || !state.loaded) {
+    renderSettings();
+    return;
+  }
+  const desired = els.blockMediaToggle.checked;
+  state.settingsBusy = true;
+  syncSettingsDisabled();
+  try {
+    const result = await send({ type: 'SET_BLOCK_MEDIA', enabled: desired });
+    if (!result.ok) throw new Error(result.error || '操作失败');
+    state.settings = normalizeSettings(result.settings);
+    showToast(desired ? '已开启图片与视频屏蔽，刷新页面后效果更完整' : '已关闭图片与视频屏蔽');
   } catch (err) {
     showToast((err && err.message) || '操作失败，请重试', 'error');
   } finally {
@@ -596,6 +625,7 @@ async function loadOverview() {
 
 function bindEvents() {
   els.masterToggle.addEventListener('change', () => void handleMasterChange());
+  els.blockMediaToggle.addEventListener('change', () => void handleBlockMediaChange());
   for (const input of els.rulesetInputs) {
     input.addEventListener('change', (event) => void handleRulesetChange(event));
   }
@@ -660,6 +690,7 @@ async function init() {
   els.footVersion.textContent = `v${version}`;
 
   els.masterToggle.disabled = true;
+  els.blockMediaToggle.disabled = true;
   for (const input of els.rulesetInputs) input.disabled = true;
   els.allowlistAddBtn.disabled = true;
   els.allowlistInput.disabled = true;

@@ -4,11 +4,14 @@ import {
   parseCustomRules,
   buildCustomDnrRules,
   buildAllowlistRules,
+  buildMediaBlockRules,
 } from '../lib/custom-rules.js';
 import {
   RULE_ID,
   SUBRESOURCE_TYPES,
   ALL_RESOURCE_TYPES,
+  MEDIA_BLOCK_RESOURCE_TYPES,
+  MEDIA_BLOCK_FILE_PATTERN,
   MAX_CUSTOM_RULES,
   MAX_ALLOWLIST_SITES,
 } from '../lib/constants.js';
@@ -235,9 +238,64 @@ test('buildAllowlistRules 遵守数量上限且 ID 不越界', () => {
 
 test('DNR ID 区间与静态规则 ID 互不冲突', () => {
   // 静态规则的 id 从 1 开始（每个规则集内部独立）；动态规则白名单从 1 开始但属于不同 ruleset，
-  // 这里验证动态规则内部三个区间互不重叠。
+  // 这里验证动态规则内部各区间互不重叠。
   assert.ok(RULE_ID.allowlistEnd < RULE_ID.customAllowStart);
   assert.ok(RULE_ID.customAllowEnd < RULE_ID.customBlockStart);
   assert.ok(RULE_ID.customBlockStart + MAX_CUSTOM_RULES - 1 <= RULE_ID.customBlockEnd);
   assert.ok(RULE_ID.customAllowStart + MAX_CUSTOM_RULES - 1 <= RULE_ID.customAllowEnd);
+  assert.ok(RULE_ID.customBlockEnd < RULE_ID.mediaBlockStart);
+});
+
+test('buildMediaBlockRules 生成图片音视频类型规则与视频文件扩展名规则', () => {
+  assert.deepEqual(MEDIA_BLOCK_RESOURCE_TYPES, ['image', 'media']);
+  const rules = buildMediaBlockRules();
+  assert.equal(rules.length, 2);
+
+  const [typeRule, fileRule] = rules;
+  assert.deepEqual(typeRule, {
+    id: RULE_ID.mediaBlockStart,
+    priority: 1,
+    action: { type: 'block' },
+    condition: { resourceTypes: ['image', 'media'] },
+  });
+  assert.deepEqual(fileRule, {
+    id: RULE_ID.mediaBlockStart + 1,
+    priority: 1,
+    action: { type: 'block' },
+    condition: {
+      regexFilter: MEDIA_BLOCK_FILE_PATTERN,
+      isUrlFilterCaseSensitive: false,
+      resourceTypes: [...SUBRESOURCE_TYPES],
+    },
+  });
+
+  for (const rule of rules) {
+    assert.ok(rule.id >= RULE_ID.mediaBlockStart && rule.id <= RULE_ID.mediaBlockEnd);
+    assert.ok(rule.id > RULE_ID.customBlockEnd, '不应与自定义规则 ID 重叠');
+    assert.ok(rule.priority < 100, '应低于自定义放行规则，便于用户按需放行');
+    assert.ok(!rule.condition.resourceTypes.includes('main_frame'), '不应拦截主文档导航');
+  }
+
+  // 扩展名正则应命中常见视频 / 流媒体地址，且不误伤普通页面与脚本
+  const pattern = new RegExp(MEDIA_BLOCK_FILE_PATTERN, 'i');
+  for (const url of [
+    'https://cdn.example.com/video.mp4',
+    'https://cdn.example.com/video.mp4?token=1',
+    'https://cdn.example.com/clip.MP4',
+    'https://cdn.example.com/hls/index.m3u8',
+    'https://cdn.example.com/dash/manifest.mpd',
+    'https://cdn.example.com/seg/0001.m4s',
+    'https://cdn.example.com/movie.webm#t=10',
+  ]) {
+    assert.ok(pattern.test(url), `应匹配 ${url}`);
+  }
+  for (const url of [
+    'https://example.com/page.html',
+    'https://example.com/app.ts',
+    'https://example.com/assets/app.js',
+    'https://example.com/mp4-info',
+    'https://example.com/?q=mp4',
+  ]) {
+    assert.ok(!pattern.test(url), `不应匹配 ${url}`);
+  }
 });

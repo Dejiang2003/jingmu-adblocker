@@ -290,6 +290,7 @@ test('幂等性：内容脚本与后台的消息类型全部有实现', () => {
     'GET_TAB_STATS',
     'SET_ENABLED',
     'SET_RULESET',
+    'SET_BLOCK_MEDIA',
     'ADD_ALLOWLIST',
     'REMOVE_ALLOWLIST',
     'SAVE_CUSTOM_RULES',
@@ -311,6 +312,7 @@ test('幂等性：内容脚本与后台的消息类型全部有实现', () => {
 test('动态规则 ID 区间与常量一致且不重叠', () => {
   assert.ok(RULE_ID.allowlistStart >= 1 && RULE_ID.allowlistEnd < RULE_ID.customAllowStart);
   assert.ok(RULE_ID.customAllowEnd < RULE_ID.customBlockStart);
+  assert.ok(RULE_ID.customBlockEnd < RULE_ID.mediaBlockStart);
 });
 
 test('运行时代码不包含远程地址、动态执行或外部网络 API', () => {

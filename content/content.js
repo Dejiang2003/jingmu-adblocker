@@ -47,6 +47,15 @@
     picker: null,
     toastHost: null,
     toastTimer: null,
+    media: {
+      enabled: false,
+      sheet: null,
+      roots: new Map(),
+      elements: new Map(),
+      hidden: new Map(),
+      observer: null,
+      sweepTimer: null,
+    },
   };
 
   let loadSequence = 0;
@@ -78,6 +87,12 @@
       ) {
         selectors.push(rule.selector);
       }
+    }
+
+    // 「屏蔽所有图片与视频」：除网络层拦截请求外，同时隐藏页面中已经加载 / 缓存的
+    // 图片与视频元素（包括通过 MSE / blob 播放、网络层无法按类型拦截的视频）。
+    if (state.settings && state.settings.blockMedia === true) {
+      selectors.push('img, video');
     }
 
     return [...new Set(selectors)];
@@ -245,6 +260,246 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* 屏蔽所有图片与视频                                                  */
+  /* ------------------------------------------------------------------ */
+
+  const MEDIA_RULE = 'img, video { display: none !important; }';
+
+  /** 用内联样式隐藏 <video>；内联 !important 连站点的内联样式也能覆盖。 */
+  function hideVideoElement(el) {
+    const media = state.media;
+    if (!media.hidden.has(el)) {
+      media.hidden.set(el, {
+        value: el.style.getPropertyValue('display'),
+        priority: el.style.getPropertyPriority('display'),
+      });
+    }
+    if (
+      el.style.getPropertyValue('display') !== 'none' ||
+      el.style.getPropertyPriority('display') !== 'important'
+    ) {
+      try {
+        el.style.setProperty('display', 'none', 'important');
+      } catch {
+        /* 忽略 */
+      }
+    }
+  }
+
+  /** 阻止媒体元素播放：暂停已有播放，并拦截之后的 play / playing 事件。 */
+  function guardMediaElement(el) {
+    const media = state.media;
+    if (!media.enabled) return;
+    if (!media.elements.has(el)) {
+      const onPlay = () => {
+        if (!media.enabled) return;
+        try {
+          el.pause();
+        } catch {
+          /* 忽略 */
+        }
+      };
+      try {
+        el.addEventListener('play', onPlay, true);
+        el.addEventListener('playing', onPlay, true);
+      } catch {
+        /* 忽略 */
+      }
+      media.elements.set(el, onPlay);
+    }
+    try {
+      if (!el.paused) el.pause();
+    } catch {
+      /* 忽略 */
+    }
+  }
+
+  /** 把隐藏 / 暂停样式注入 Shadow DOM（开放的 shadowRoot），覆盖自定义播放器组件。 */
+  function processShadowRoot(root) {
+    const media = state.media;
+    if (!media.enabled || !root) return;
+    if (!media.roots.has(root)) {
+      const entry = { sheet: null, style: null };
+      let adopted = false;
+
+      if (canUseConstructable()) {
+        try {
+          if (!media.sheet) {
+            const sheet = new CSSStyleSheet();
+            sheet.insertRule(MEDIA_RULE, 0);
+            media.sheet = sheet;
+          }
+          root.adoptedStyleSheets = [...root.adoptedStyleSheets, media.sheet];
+          entry.sheet = media.sheet;
+          adopted = true;
+        } catch {
+          adopted = false;
+        }
+      }
+
+      if (!adopted) {
+        try {
+          const style = document.createElement('style');
+          style.setAttribute('data-jingmu', 'media');
+          style.textContent = MEDIA_RULE;
+          root.appendChild(style);
+          entry.style = style;
+        } catch {
+          /* 忽略 */
+        }
+      }
+
+      media.roots.set(root, entry);
+      if (media.observer) {
+        try {
+          media.observer.observe(root, { childList: true, subtree: true });
+        } catch {
+          /* 忽略 */
+        }
+      }
+    }
+    processMediaNode(root);
+  }
+
+  /** 遍历一棵子树（含开放的 Shadow DOM）：隐藏图片 / 视频，暂停音视频。 */
+  function processMediaNode(node) {
+    const media = state.media;
+    if (!media.enabled || !node) return;
+    if (node.nodeType !== 1 && node.nodeType !== 9 && node.nodeType !== 11) return;
+
+    let found = null;
+    try {
+      found = node.querySelectorAll('img, video, audio');
+    } catch {
+      found = null;
+    }
+    if (found) {
+      for (const el of found) {
+        const tag = el.tagName;
+        if (tag === 'VIDEO') {
+          hideVideoElement(el);
+          guardMediaElement(el);
+        } else if (tag === 'AUDIO') {
+          guardMediaElement(el);
+        }
+      }
+    }
+    if (node.nodeType === 1 && node.tagName === 'VIDEO') {
+      hideVideoElement(node);
+      guardMediaElement(node);
+    } else if (node.nodeType === 1 && node.tagName === 'AUDIO') {
+      guardMediaElement(node);
+    }
+
+    let all = null;
+    try {
+      all = node.querySelectorAll('*');
+    } catch {
+      all = null;
+    }
+    if (all) {
+      for (const el of all) {
+        if (el.shadowRoot) processShadowRoot(el.shadowRoot);
+      }
+    }
+  }
+
+  function scheduleMediaSweep() {
+    const media = state.media;
+    if (!media.enabled || media.sweepTimer) return;
+    media.sweepTimer = setTimeout(() => {
+      media.sweepTimer = null;
+      if (!media.enabled) return;
+      processMediaNode(document.documentElement || document);
+      scheduleMediaSweep();
+    }, 1500);
+  }
+
+  function startMediaBlocking() {
+    const media = state.media;
+    if (media.enabled) return;
+    media.enabled = true;
+
+    if (!media.observer) {
+      media.observer = new MutationObserver((mutations) => {
+        if (!media.enabled) return;
+        for (const mutation of mutations) {
+          for (const node of mutation.addedNodes) processMediaNode(node);
+        }
+      });
+      try {
+        media.observer.observe(document.documentElement || document, {
+          childList: true,
+          subtree: true,
+        });
+      } catch {
+        /* 忽略 */
+      }
+    }
+
+    processMediaNode(document.documentElement || document);
+    scheduleMediaSweep();
+  }
+
+  function stopMediaBlocking() {
+    const media = state.media;
+    if (media.sweepTimer) {
+      clearTimeout(media.sweepTimer);
+      media.sweepTimer = null;
+    }
+    if (media.observer) {
+      try {
+        media.observer.disconnect();
+      } catch {
+        /* 忽略 */
+      }
+      media.observer = null;
+    }
+    for (const [root, entry] of media.roots) {
+      try {
+        if (entry.sheet) {
+          root.adoptedStyleSheets = [...root.adoptedStyleSheets].filter((s) => s !== entry.sheet);
+        }
+        if (entry.style) entry.style.remove();
+      } catch {
+        /* 忽略 */
+      }
+    }
+    media.roots.clear();
+    media.sheet = null;
+
+    for (const [el, handler] of media.elements) {
+      try {
+        el.removeEventListener('play', handler, true);
+        el.removeEventListener('playing', handler, true);
+      } catch {
+        /* 忽略 */
+      }
+    }
+    media.elements.clear();
+
+    for (const [el, prev] of media.hidden) {
+      try {
+        if (
+          el.style.getPropertyValue('display') !== 'none' ||
+          el.style.getPropertyPriority('display') !== 'important'
+        ) {
+          continue;
+        }
+        if (prev.value) {
+          el.style.setProperty('display', prev.value, prev.priority || '');
+        } else {
+          el.style.removeProperty('display');
+        }
+      } catch {
+        /* 忽略 */
+      }
+    }
+    media.hidden.clear();
+    media.enabled = false;
+  }
+
+  /* ------------------------------------------------------------------ */
   /* 状态加载                                                            */
   /* ------------------------------------------------------------------ */
 
@@ -258,10 +513,16 @@
     const active = computeActive();
     if (!active) {
       teardownFiltering();
+      stopMediaBlocking();
       return;
     }
     state.active = true;
     applyFiltering();
+    if (state.settings && state.settings.blockMedia === true) {
+      startMediaBlocking();
+    } else {
+      stopMediaBlocking();
+    }
   }
 
   async function loadState() {
@@ -277,13 +538,17 @@
       if (seq === loadSequence) {
         state.settings = null;
         teardownFiltering();
+        stopMediaBlocking();
       }
       return;
     }
     if (seq !== loadSequence) return;
 
     const rawSettings = data[STORAGE.settings];
-    state.settings = { enabled: !rawSettings || rawSettings.enabled !== false };
+    state.settings = {
+      enabled: !rawSettings || rawSettings.enabled !== false,
+      blockMedia: Boolean(rawSettings && rawSettings.blockMedia === true),
+    };
     state.allowlist = Array.isArray(data[STORAGE.allowlist])
       ? data[STORAGE.allowlist].map(normalizeHost).filter(Boolean)
       : [];

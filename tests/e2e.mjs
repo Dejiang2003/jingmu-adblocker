@@ -16,6 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { MEDIA_BLOCK_FILE_PATTERN } from '../lib/constants.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARTIFACTS = path.join(ROOT, 'tests', '.artifacts');
@@ -40,6 +41,7 @@ const PAGE_HTML = `<!doctype html>
   <ins class="adsbygoogle" id="ad-generic" style="display:block;width:160px;height:60px">广告位 1</ins>
   <div class="ad-banner" id="ad-banner">广告位 2</div>
   <div id="pick-target" class="promo-slot-xyz">待拾取的元素</div>
+  <img id="test-image" src="/pixel.png" alt="测试图片" width="24" height="24">
   <div id="dynamic-host"></div>
   <script src="/ads.js"></script>
   <script>
@@ -68,6 +70,12 @@ const PAGE_HTML = `<!doctype html>
 </html>`;
 
 let adsRequests = 0;
+let imageRequests = 0;
+let videoRequests = 0;
+const PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64'
+);
 
 function startServer() {
   const server = http.createServer((req, res) => {
@@ -79,6 +87,26 @@ function startServer() {
         'cache-control': 'no-store',
       });
       res.end('window.adsScriptLoaded = (window.adsScriptLoaded || 0) + 1;');
+      return;
+    }
+    if (pathname === '/pixel.png') {
+      imageRequests += 1;
+      res.writeHead(200, {
+        'content-type': 'image/png',
+        'content-length': PIXEL_PNG.length,
+        'cache-control': 'no-store',
+      });
+      res.end(PIXEL_PNG);
+      return;
+    }
+    if (pathname.toLowerCase() === '/clip.mp4') {
+      videoRequests += 1;
+      res.writeHead(200, {
+        'content-type': 'video/mp4',
+        'content-length': 4,
+        'cache-control': 'no-store',
+      });
+      res.end('fake');
       return;
     }
     if (pathname === '/page.html' || pathname === '/') {
@@ -536,7 +564,7 @@ async function run() {
   console.log('  已启用规则集：', initialDnr.enabled.join(', '));
   assert.deepEqual(initialDnr.enabled, ['ads', 'china', 'trackers']);
   assert.deepEqual(initialDnr.dynamic, []);
-  assert.deepEqual(overview.settings, { enabled: true, rulesets: { ads: true, trackers: true, china: true } });
+  assert.deepEqual(overview.settings, { enabled: true, rulesets: { ads: true, trackers: true, china: true }, blockMedia: false });
   assert.deepEqual(overview.allowlist, []);
   assert.equal(overview.customRulesText, '');
   assert.deepEqual(overview.customCosmetic, []);
@@ -785,6 +813,7 @@ async function run() {
     sourcesCount: document.querySelectorAll('#sources .source-host').length,
     sourceHosts: Array.from(document.querySelectorAll('#sources .source-host')).map((el) => el.textContent),
     masterChecked: document.getElementById('master-toggle').checked,
+    blockMediaChecked: document.getElementById('block-media-toggle').checked,
     pausedHidden: document.getElementById('paused-banner').hidden
   }))()`);
   console.log('  弹窗初始状态：', popupSnapshot);
@@ -797,6 +826,7 @@ async function run() {
   assert.equal(popupSnapshot.siteChecked, true);
   assert.equal(popupSnapshot.pickDisabled, false);
   assert.equal(popupSnapshot.masterChecked, true);
+  assert.equal(popupSnapshot.blockMediaChecked, false);
   assert.equal(popupSnapshot.pausedHidden, true);
   assert.ok(popupSnapshot.sourcesCount >= 4);
   assert.ok(popupSnapshot.sourceHosts.includes('doubleclick.net'));
@@ -1318,6 +1348,182 @@ async function run() {
   assert.equal(subStatsBlocked.network, 5);
   assert.equal(subStatsBlocked.cosmetic, 3);
   console.log('  子域名白名单测试完成');
+
+  /* ---------- 屏蔽所有图片与视频 ---------- */
+  step('屏蔽所有图片与视频：开关、DNR 规则与页面效果');
+  overview = await extMessage({ type: 'GET_OVERVIEW' });
+  assert.equal(overview.settings.blockMedia, false);
+  const imagesBeforeBlock = imageRequests;
+  // 当前页面上的测试图片已正常加载并可见
+  const imageBefore = await pageEval(`(() => {
+    const img = document.getElementById('test-image');
+    return { display: getComputedStyle(img).display, naturalWidth: img.naturalWidth };
+  })()`);
+  assert.notEqual(imageBefore.display, 'none');
+  assert.ok(imageBefore.naturalWidth > 0, '开启前测试图片应已加载');
+
+  await extEval(`document.getElementById('block-media-toggle').click(); true`);
+  await waitForCondition(
+    () =>
+      extEval(`!document.getElementById('block-media-toggle').disabled && document.getElementById('block-media-toggle').checked === true && document.getElementById('block-media-tag').textContent === '已开启'`),
+    '设置页开启图片与视频屏蔽'
+  );
+  overview = await extMessage({ type: 'GET_OVERVIEW' });
+  assert.equal(overview.settings.blockMedia, true);
+  dnr = await getDnrState();
+  assert.equal(dnr.dynamic.length, 5);
+  assert.deepEqual(
+    dnr.dynamic.find((rule) => rule.id === 20000),
+    {
+      id: 20000,
+      priority: 1,
+      action: { type: 'block' },
+      condition: { resourceTypes: ['image', 'media'] },
+    }
+  );
+  assert.deepEqual(
+    dnr.dynamic.find((rule) => rule.id === 20001),
+    {
+      id: 20001,
+      priority: 1,
+      action: { type: 'block' },
+      condition: {
+        regexFilter: MEDIA_BLOCK_FILE_PATTERN,
+        isUrlFilterCaseSensitive: false,
+        resourceTypes: [
+          'sub_frame',
+          'stylesheet',
+          'script',
+          'image',
+          'font',
+          'object',
+          'xmlhttprequest',
+          'ping',
+          'csp_report',
+          'media',
+          'websocket',
+          'other',
+        ],
+      },
+    }
+  );
+  // 无需刷新：内容脚本立即隐藏页面上已经加载的图片 / 视频元素
+  await waitForCondition(
+    () => pageEval(`getComputedStyle(document.getElementById('test-image')).display === 'none'`),
+    '开启后已加载的图片被立即隐藏'
+  );
+
+  // 页面内普通 <video> 与 Shadow DOM 播放器里的图片 / 视频都被隐藏
+  await pageEval(`(() => {
+    const host = document.createElement('div');
+    host.id = 'shadow-host';
+    const root = host.attachShadow({ mode: 'open' });
+    const img = document.createElement('img');
+    img.id = 'shadow-img';
+    img.src = '/pixel.png';
+    const video = document.createElement('video');
+    video.id = 'shadow-video';
+    root.append(img, video);
+    const lightVideo = document.createElement('video');
+    lightVideo.id = 'test-video';
+    document.body.append(host, lightVideo);
+    return true;
+  })()`);
+  await waitForCondition(
+    () =>
+      pageEval(`(() => {
+        const host = document.getElementById('shadow-host');
+        const root = host && host.shadowRoot;
+        if (!root) return false;
+        const shadowImg = root.getElementById('shadow-img');
+        const shadowVideo = root.getElementById('shadow-video');
+        const lightVideo = document.getElementById('test-video');
+        return Boolean(shadowImg && shadowVideo && lightVideo) &&
+          getComputedStyle(shadowImg).display === 'none' &&
+          getComputedStyle(shadowVideo).display === 'none' &&
+          getComputedStyle(lightVideo).display === 'none' &&
+          lightVideo.style.getPropertyValue('display') === 'none' &&
+          lightVideo.style.getPropertyPriority('display') === 'important';
+      })()`),
+    '普通与 Shadow DOM 中的图片 / 视频元素均被隐藏'
+  );
+
+  // 刷新后：网络层拦截所有图片与音视频请求
+  const mediaReload = cdp.waitFor('Page.loadEventFired', { sessionId: pageSession, timeout: 25000 });
+  await cdp.send('Page.reload', { ignoreCache: true }, pageSession);
+  await mediaReload;
+  await waitForCondition(
+    () =>
+      pageEval(`document.readyState === 'complete' && (() => { const img = document.getElementById('test-image'); return Boolean(img) && getComputedStyle(img).display === 'none'; })()`),
+    '刷新后图片元素仍被隐藏'
+  );
+  await sleep(500);
+  assert.equal(imageRequests, imagesBeforeBlock, '开启后图片请求应在网络层被拦截');
+  assert.equal(await pageEval(`document.getElementById('test-image').naturalWidth`), 0, '被拦截的图片不应加载成功');
+
+  // 通过 fetch / XHR（MSE 常见方式）拉取的视频文件同样被拦截（扩展名不区分大小写）
+  const videoRequestsBefore = videoRequests;
+  assert.equal(
+    await pageEval(`fetch('/clip.mp4', { cache: 'no-store' }).then(() => 'ok').catch(() => 'blocked')`),
+    'blocked',
+    '开启后 .mp4 视频请求应被拦截'
+  );
+  assert.equal(
+    await pageEval(`fetch('/CLIP.MP4?token=1', { cache: 'no-store' }).then(() => 'ok').catch(() => 'blocked')`),
+    'blocked',
+    '扩展名匹配应忽略大小写与查询参数'
+  );
+  assert.equal(videoRequests, videoRequestsBefore, '被拦截的视频请求不应到达本地服务器');
+
+  // 关闭后恢复：动态规则移除、元素样式还原、刷新后图片与视频重新加载
+  await extEval(`document.getElementById('block-media-toggle').click(); true`);
+  await waitForCondition(
+    () =>
+      extEval(`!document.getElementById('block-media-toggle').disabled && document.getElementById('block-media-toggle').checked === false && document.getElementById('block-media-tag').textContent === '已关闭'`),
+    '设置页关闭图片与视频屏蔽'
+  );
+  overview = await extMessage({ type: 'GET_OVERVIEW' });
+  assert.equal(overview.settings.blockMedia, false);
+  dnr = await getDnrState();
+  assert.equal(dnr.dynamic.some((rule) => rule.id === 20000 || rule.id === 20001), false);
+
+  await pageEval(`(() => {
+    const host = document.createElement('div');
+    host.id = 'shadow-host-off';
+    const root = host.attachShadow({ mode: 'open' });
+    const video = document.createElement('video');
+    video.id = 'shadow-video-off';
+    root.append(video);
+    document.body.append(host);
+    return true;
+  })()`);
+  await sleep(300);
+  const shadowOff = await pageEval(`(() => {
+    const root = document.getElementById('shadow-host-off').shadowRoot;
+    return { adopted: root.adoptedStyleSheets.length, styles: root.querySelectorAll('style[data-jingmu]').length };
+  })()`);
+  assert.equal(shadowOff.adopted, 0, '关闭后不应再向新的 Shadow DOM 注入隐藏样式');
+  assert.equal(shadowOff.styles, 0);
+
+  const offMediaReload = cdp.waitFor('Page.loadEventFired', { sessionId: pageSession, timeout: 25000 });
+  await cdp.send('Page.reload', { ignoreCache: true }, pageSession);
+  await offMediaReload;
+  await waitForCondition(
+    () =>
+      pageEval(`(() => {
+        const img = document.getElementById('test-image');
+        return Boolean(img) && img.complete && img.naturalWidth > 0 && getComputedStyle(img).display !== 'none';
+      })()`),
+    '关闭后图片恢复正常加载与显示'
+  );
+  assert.equal(imageRequests, imagesBeforeBlock + 1, '关闭后图片请求应到达本地服务器');
+  assert.equal(
+    await pageEval(`fetch('/clip.mp4', { cache: 'no-store' }).then((r) => r.status).catch(() => 0)`),
+    200,
+    '关闭后视频请求应恢复正常'
+  );
+  assert.equal(videoRequests, videoRequestsBefore + 1, '关闭后视频请求应到达本地服务器');
+  console.log('  图片与视频屏蔽测试完成');
 
   /* ---------- 汇总检查 ---------- */
   step('检查运行期异常');

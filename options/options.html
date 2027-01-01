@@ -87,6 +87,20 @@
         </div>
 
         <div class="rule-list">
+          <div class="rule-row" data-block-media-row="true">
+            <div class="row-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><circle cx="8.5" cy="10" r="1.6"></circle><path d="M21 16l-5.2-5.2L7 19"></path></svg>
+            </div>
+            <div class="row-main">
+              <div class="row-title">屏蔽所有图片与视频 <span class="tag" id="block-media-tag" data-tone="off">已关闭</span></div>
+              <p class="row-desc">开启后由浏览器网络层拦截所有图片（image）与音视频（media）请求，同时隐藏页面中已加载的图片和视频元素。白名单站点不受影响；可能影响依赖图片的网站。</p>
+            </div>
+            <label class="switch" title="屏蔽所有图片与视频">
+              <input type="checkbox" id="block-media-toggle" role="switch" aria-label="屏蔽所有图片与视频">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
           <div class="rule-row" data-ruleset-row="ads">
             <div class="row-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1Z"></path><path d="M16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"></path></svg>

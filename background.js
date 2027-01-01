@@ -23,6 +23,7 @@ import {
   parseCustomRules,
   buildCustomDnrRules,
   buildAllowlistRules,
+  buildMediaBlockRules,
 } from './lib/custom-rules.js';
 
 const dnr = chrome.declarativeNetRequest;
@@ -304,15 +305,22 @@ async function handleRuleMatched(info) {
   const rulesetId = info.rule.rulesetId;
   const ruleId = Number(info.rule.ruleId);
 
-  // 只有静态规则集与「自定义拦截」ID 段计入拦截；白名单 / 自定义放行不计入。
+  // 只有静态规则集、「自定义拦截」与「屏蔽图片与视频」ID 段计入拦截；
+  // 白名单 / 自定义放行不计入。
   const isStaticBlock = RULESET_IDS.includes(rulesetId);
   const isCustomBlock =
     !isStaticBlock &&
     Number.isInteger(ruleId) &&
     ruleId >= RULE_ID.customBlockStart &&
     ruleId <= RULE_ID.customBlockEnd;
+  const isMediaBlock =
+    !isStaticBlock &&
+    !isCustomBlock &&
+    Number.isInteger(ruleId) &&
+    ruleId >= RULE_ID.mediaBlockStart &&
+    ruleId <= RULE_ID.mediaBlockEnd;
 
-  if (!isStaticBlock && !isCustomBlock) return;
+  if (!isStaticBlock && !isCustomBlock && !isMediaBlock) return;
 
   const request = info.request;
   const tabId = Number.isInteger(info.tabId)
@@ -428,6 +436,7 @@ async function syncRulesNow() {
     addRules.push(...buildAllowlistRules(allowlist));
     const parsed = parseCustomRules(rulesText);
     addRules.push(...buildCustomDnrRules(parsed.entries));
+    if (settings.blockMedia) addRules.push(...buildMediaBlockRules());
   }
 
   if (removeRuleIds.length || addRules.length) {
@@ -588,6 +597,16 @@ async function handleSetRuleset(message) {
   return { ok: true, settings: next, sync };
 }
 
+async function handleSetBlockMedia(message) {
+  const state = await readState();
+  const next = {
+    ...state.settings,
+    blockMedia: Boolean(message.enabled),
+  };
+  const sync = await commitAndSync(STORAGE.settings, next);
+  return { ok: true, settings: next, sync };
+}
+
 async function handleAddAllowlist(message) {
   const site = normalizeSite(message.site);
   if (!site) {
@@ -710,6 +729,7 @@ const handlers = {
   GET_TAB_STATS: handleGetTabStats,
   SET_ENABLED: handleSetEnabled,
   SET_RULESET: handleSetRuleset,
+  SET_BLOCK_MEDIA: handleSetBlockMedia,
   ADD_ALLOWLIST: handleAddAllowlist,
   REMOVE_ALLOWLIST: handleRemoveAllowlist,
   SAVE_CUSTOM_RULES: handleSaveCustomRules,
